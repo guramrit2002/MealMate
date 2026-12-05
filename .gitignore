@@ -1,0 +1,22 @@
+# Secrets (keep .env.example tracked)
+.env
+
+# Python
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local data
+db.sqlite3
+photos/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# Claude Code
+CLAUDE.md
+CLAUDE.local.md
+.claude/
