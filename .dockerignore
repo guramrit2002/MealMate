@@ -1,0 +1,17 @@
+.env
+.git
+.gitignore
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+db.sqlite3
+photos/
+.DS_Store
+.vscode/
+.idea/
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+Dockerfile
+docker-compose.yml

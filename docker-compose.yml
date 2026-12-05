@@ -1,0 +1,46 @@
+# MealMate Telegram bot. Reads .env (DJANGO_SECRET_KEY, LLM_API_KEY, TELEGRAM_BOT_TOKEN, ...) from this folder.
+# Polling mode: no ports are published. SQLite lives on the `mealmate-data` volume.
+#
+#   docker compose build
+#   docker compose run --rm migrate      # deploy step: Django migrations
+#   docker compose up -d                 # bot + reminders loop
+#   docker compose logs -f bot
+#   docker compose run --rm bot python manage.py send_reminders --dry-run
+#   docker compose run --rm bot python manage.py createsuperuser
+
+x-env: &env
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in .env}
+  DJANGO_DEBUG: "false"
+  SQLITE_PATH: /app/data/db.sqlite3
+
+x-app: &app
+  image: mealmate
+  env_file: .env
+  environment: *env
+  volumes:
+    - mealmate-data:/app/data
+
+services:
+  # Only ONE bot may poll a Telegram token: never scale this service.
+  bot:
+    <<: *app
+    build: .
+    restart: unless-stopped
+    command: ["python", "manage.py", "run_telegram"]
+
+  # Replaces the host cron job. Reminders stay due for 60 min, so a 15-min loop never misses one,
+  # and ReminderLog makes repeats harmless.
+  reminders:
+    <<: *app
+    restart: unless-stopped
+    depends_on: [bot]
+    command: ["sh", "-c", "while true; do python manage.py send_reminders; sleep 900; done"]
+
+  # One-off deploy step, never started by `up`.
+  migrate:
+    <<: *app
+    profiles: ["tools"]
+    command: ["python", "manage.py", "migrate", "--noinput"]
+
+volumes:
+  mealmate-data:
